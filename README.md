@@ -28,6 +28,14 @@ Built with React, Three.js, and Vite.
 | Flagle | https://www.flagle.io/ |
 | Worldle | https://worldle.teuteuf.fr/ |
 
+### Answers
+
+| Game | Link |
+|------|------|
+| Krillion | https://krillion.io/ |
+| Noillirk | https://noillirk.com/ |
+| Nubula | https://nubula.se/ |
+
 ## Getting Started
 
 ```bash
@@ -35,7 +43,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 to view the app. Use the arrow buttons to navigate between islands and click any cube to open its game.
+Open http://localhost:3000 to view the app. Use the arrow buttons (or click the island name to pick one) to navigate between islands and click any cube to open its game.
 
 ## Tech Stack
 

@@ -70,4 +70,19 @@ export const categories: GameCategory[] = [
       { name: "Flickle", url: "https://flickle.app/" },
     ],
   },
+  {
+    name: "Answers",
+    gridSize: 7,
+    offset: [0, 0, -13],
+    cubePositions: [
+      [0, 0],
+      [1, -1],
+      [-1, 1],
+    ],
+    games: [
+      { name: "Krillion", url: "https://krillion.io/" },
+      { name: "Noillirk", url: "https://noillirk.com/" },
+      { name: "Nubula", url: "https://nubula.se/" },
+    ],
+  },
 ];
