@@ -1,62 +1,16 @@
-import { Suspense, useState, useRef, useEffect, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrthographicCamera, Environment, ContactShadows, OrbitControls } from '@react-three/drei';
-import * as THREE from 'three';
-import Scene from './components/Scene';
-import { getVisibleIslands, resolveIslandName, type Island } from './data/islands';
+import { Suspense, lazy, useState, useRef, useEffect, useMemo } from 'react';
+import { getVisibleIslands, resolveIslandName } from './data/islands';
 import { loadShowExperimental, saveShowExperimental } from './utils/experimentalSetting';
 
-function CameraController({ island, controlsRef }: { island: Island; controlsRef: React.RefObject<any> }) {
-  // Tracked by name: indexes shift when experimental islands are toggled.
-  const prevName = useRef(island.name);
-  const animating = useRef(false);
-  const offsetSnapshot = useRef(new THREE.Vector3());
-
-  useFrame(() => {
-    if (prevName.current !== island.name) {
-      prevName.current = island.name;
-      animating.current = true;
-      const controls = controlsRef.current;
-      if (controls) {
-        offsetSnapshot.current.copy(controls.object.position).sub(controls.target);
-      }
-    }
-
-    if (!animating.current) return;
-
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    const tx = island.offset[0], ty = -1, tz = island.offset[2];
-
-    controls.target.x += (tx - controls.target.x) * 0.08;
-    controls.target.y += (ty - controls.target.y) * 0.08;
-    controls.target.z += (tz - controls.target.z) * 0.08;
-
-    const goalPos = new THREE.Vector3(tx, ty, tz).add(offsetSnapshot.current);
-    controls.object.position.x += (goalPos.x - controls.object.position.x) * 0.08;
-    controls.object.position.y += (goalPos.y - controls.object.position.y) * 0.08;
-    controls.object.position.z += (goalPos.z - controls.object.position.z) * 0.08;
-
-    controls.update();
-
-    const dist = Math.abs(controls.target.x - tx) + Math.abs(controls.target.y - ty) + Math.abs(controls.target.z - tz);
-    if (dist < 0.01) {
-      controls.target.set(tx, ty, tz);
-      controls.update();
-      animating.current = false;
-    }
-  });
-
-  return null;
-}
+// Requested right away, but without holding up the title and buttons.
+const worldImport = import('./components/World');
+const World = lazy(() => worldImport);
 
 export default function App() {
   const [showExperimental, setShowExperimental] = useState(loadShowExperimental);
   const islands = useMemo(() => getVisibleIslands(showExperimental), [showExperimental]);
   const [islandName, setIslandName] = useState(islands[0].name);
   const islandIndex = islands.findIndex(island => island.name === islandName);
-  const controlsRef = useRef<any>(null);
 
   const goBy = (step: number) =>
     setIslandName(islands[(islandIndex + step + islands.length) % islands.length].name);
@@ -90,35 +44,9 @@ export default function App() {
 
   return (
     <div className="w-full h-screen bg-[#e2e8f0] relative overflow-hidden select-none" onDragStart={e => e.preventDefault()}>
-      <Canvas shadows style={{ touchAction: 'none' }}>
-        <Suspense fallback={null}>
-          <OrthographicCamera makeDefault position={[15, 15, 15]} zoom={85} near={-100} far={100} />
-          <ambientLight intensity={0.6} />
-          <directionalLight
-            castShadow
-            position={[10, 20, 5]}
-            intensity={1.2}
-            shadow-mapSize={[2048, 2048]}
-            shadow-camera-left={-20}
-            shadow-camera-right={20}
-            shadow-camera-top={20}
-            shadow-camera-bottom={-20}
-          />
-          <Environment preset="city" />
-          <group position={[0, -1, 0]}>
-            <Scene islands={islands} selectedName={islandName} onSelect={setIslandName} />
-            <ContactShadows position={[0, -0.49, 0]} opacity={0.4} scale={40} blur={2.5} far={4} color="#000000" />
-          </group>
-          <OrbitControls
-            ref={controlsRef}
-            enableZoom={true}
-            enablePan={true}
-            maxPolarAngle={Math.PI / 2 - 0.1}
-            minPolarAngle={0}
-          />
-          <CameraController island={islands[islandIndex]} controlsRef={controlsRef} />
-        </Suspense>
-      </Canvas>
+      <Suspense fallback={null}>
+        <World islands={islands} selected={islands[islandIndex]} onSelect={setIslandName} />
+      </Suspense>
       <div className="absolute top-8 left-8 pointer-events-none z-10">
         <h1 className="text-4xl font-bold text-slate-800 tracking-tight drop-shadow-sm">Daily Games</h1>
         <p className="text-slate-600 mt-2 font-medium">Hover to interact, click to explore.</p>
