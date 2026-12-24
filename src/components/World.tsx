@@ -1,6 +1,6 @@
-import { Suspense, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrthographicCamera, ContactShadows, OrbitControls } from '@react-three/drei';
+import { Suspense, useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrthographicCamera, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import EnvironmentLight from './EnvironmentLight';
 import Scene from './Scene';
@@ -11,6 +11,9 @@ function CameraController({ island, initialName, controlsRef }: { island: Island
   const prevName = useRef(initialName);
   const animating = useRef(false);
   const offsetSnapshot = useRef(new THREE.Vector3());
+
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => invalidate(), [island, invalidate]);
 
   useFrame(() => {
     const controls = controlsRef.current;
@@ -23,6 +26,7 @@ function CameraController({ island, initialName, controlsRef }: { island: Island
     }
 
     if (!animating.current) return;
+    invalidate();
 
     const tx = island.offset[0], ty = -1, tz = island.offset[2];
 
@@ -59,24 +63,44 @@ export default function World({ islands, selected, onSelect }: Props) {
   const controlsRef = useRef<any>(null);
 
   return (
-    <Canvas shadows style={{ touchAction: 'none' }}>
+    <Canvas
+      // The paper is costly to look at but not to keep on screen: frames are only
+      // drawn when something asks for one with invalidate(), and the shadows only
+      // when something that casts one has moved.
+      frameloop="demand"
+      shadows="variance"
+      gl={{ toneMapping: THREE.NeutralToneMapping }}
+      scene={{ environmentIntensity: 0.4 }}
+      onCreated={({ gl }) => {
+        gl.shadowMap.autoUpdate = false;
+        gl.shadowMap.needsUpdate = true;
+      }}
+      style={{ touchAction: 'none' }}
+    >
       <Suspense fallback={null}>
-        <OrthographicCamera makeDefault position={[15, 15, 15]} zoom={85} near={-100} far={100} />
-        <ambientLight intensity={0.6} />
+        <OrthographicCamera makeDefault position={[15, 15, 15]} zoom={85} near={-300} far={300} />
+        {/* Low and from the side, to rake across the grain like light from a window. */}
         <directionalLight
           castShadow
-          position={[10, 20, 5]}
-          intensity={1.2}
+          color="#fff0dc"
+          position={[-12, 18, 9]}
+          intensity={2.1}
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-20}
-          shadow-camera-right={20}
-          shadow-camera-top={20}
-          shadow-camera-bottom={-20}
+          shadow-camera-left={-22}
+          shadow-camera-right={22}
+          shadow-camera-top={22}
+          shadow-camera-bottom={-22}
+          shadow-camera-near={1}
+          shadow-camera-far={60}
+          shadow-radius={5}
+          shadow-blurSamples={12}
+          shadow-bias={-0.0005}
         />
+        {/* Light bounced back by the table and the sheets themselves. */}
+        <hemisphereLight args={['#f4f6ff', '#f3e3d0', 0.7]} />
         <EnvironmentLight />
         <group position={[0, -1, 0]}>
           <Scene islands={islands} selectedName={selected.name} onSelect={onSelect} />
-          <ContactShadows position={[0, -0.49, 0]} opacity={0.4} scale={40} blur={2.5} far={4} color="#000000" />
         </group>
         <OrbitControls
           ref={controlsRef}

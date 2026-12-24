@@ -43,7 +43,7 @@ export default function App() {
   }, [pickerOpen]);
 
   return (
-    <div className="w-full h-screen bg-[#e2e8f0] relative overflow-hidden select-none" onDragStart={e => e.preventDefault()}>
+    <div className="w-full h-screen bg-[#c3d0de] relative overflow-hidden select-none" onDragStart={e => e.preventDefault()}>
       <Suspense fallback={null}>
         <World islands={islands} selected={islands[islandIndex]} onSelect={setIslandName} />
       </Suspense>

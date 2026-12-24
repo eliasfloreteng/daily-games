@@ -1,79 +1,37 @@
-import { Suspense } from 'react';
-import LandscapeBlock from './LandscapeBlock';
-import InteractiveCube from './InteractiveCube';
+import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
+import { PlaneGeometry, type Material } from 'three';
+import InteractiveCube, { CUBE_SIZE } from './InteractiveCube';
 import type { Island as IslandData } from '../data/islands';
-import { seededRandom } from '../utils/random';
+import { createPaperMaterial } from '../utils/paper';
+import { BASE_Y, buildHeightMap, buildIslandGeometry, getCells } from '../utils/terrain';
 
-const BLOCK_SIZE = 1;
 // Pixels the pointer may travel before a click counts as dragging the camera.
 const MAX_CLICK_TRAVEL = 5;
 
-interface IslandProps extends IslandData {
+// Large enough to reach past the screen at the lowest camera angle.
+const tableGeometry = new PlaneGeometry(600, 600).rotateX(-Math.PI / 2).translate(0, BASE_Y, 0);
+
+interface IslandProps {
+  island: IslandData;
+  material: Material;
   selected: boolean;
   onSelect: (name: string) => void;
 }
 
-function Island({ name, gridSize, cubePositions, games, offset, selected, onSelect }: IslandProps) {
-  const blocks = [];
-  const cubes = [];
-  const [ox, oy, oz] = offset;
-  const half = Math.floor(gridSize / 2);
-  const isSmall = gridSize < 10;
-
-  for (let x = -half; x <= half; x++) {
-    for (let z = -half; z <= half; z++) {
-      const dist = Math.sqrt(x * x + z * z);
-      // Seeded per cell, so the terrain never depends on renders or settings.
-      const isLow = seededRandom(`${name}:${x}:${z}:low`) > 0.7;
-      // Reserved cells keep their block even while their game is hidden.
-      const isReserved = cubePositions.some(p => p[0] === x && p[1] === z);
-      const isDropped = !isReserved && seededRandom(`${name}:${x}:${z}:drop`) > 0.5;
-
-      let height: number;
-      if (isSmall) {
-        height = 0.4;
-        if (dist < 1.5) height = 1.2;
-        else if (dist < 2.5) height = 0.8;
-        if (dist >= 2.5 && isLow) height = 0.2;
-        if (dist >= 3.2 && isDropped) continue;
-      } else {
-        height = 0.5;
-        if (dist < 2.5) height = 1.5;
-        else if (dist < 4.5) height = 1.0;
-        if (dist >= 4.5 && isLow) height = 0.25;
-        if (dist >= 5.5 && isDropped) continue;
-      }
-
-      const yPos = height / 2 - 0.5;
-
-      blocks.push(
-        <LandscapeBlock
-          key={`block-${x}-${z}`}
-          position={[ox + x * BLOCK_SIZE, yPos + oy, oz + z * BLOCK_SIZE]}
-          height={height}
-        />
-      );
-
-      const game = games.find(g => g.cell[0] === x && g.cell[1] === z);
-      if (game) {
-        cubes.push(
-          // Own boundary: a cube loading its icon must not blank the whole scene.
-          <Suspense key={`cube-${x}-${z}`} fallback={null}>
-            <InteractiveCube
-              position={[ox + x * BLOCK_SIZE, height - 0.5 + 0.4 + oy, oz + z * BLOCK_SIZE]}
-              name={game.name}
-              link={game.url}
-              icon={game.icon}
-            />
-          </Suspense>
-        );
-      }
-    }
-  }
+function Island({ island, material, selected, onSelect }: IslandProps) {
+  const { name, games, offset: [ox, oy, oz] } = island;
+  // The ground is the same whichever games are shown.
+  const geometry = useMemo(() => buildIslandGeometry(island), [name]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
     <>
-      <group
+      <mesh
+        geometry={geometry}
+        material={material}
+        castShadow
+        receiveShadow
         // Stopping propagation makes the ground solid: cubes hidden behind it
         // react to neither hover nor click.
         onPointerOver={(e) => {
@@ -89,10 +47,22 @@ function Island({ name, gridSize, cubePositions, games, offset, selected, onSele
           document.body.style.cursor = 'auto';
           onSelect(name);
         }}
-      >
-        {blocks}
-      </group>
-      {cubes}
+      />
+      {games.map(({ cell: [x, z], name: gameName, url, icon }) => {
+        const height = getCells(island).find(c => c.x === x && c.z === z)?.height;
+        if (height === undefined) return null;
+        return (
+          // Own boundary: a cube loading its icon must not blank the whole scene.
+          <Suspense key={`cube-${x}-${z}`} fallback={null}>
+            <InteractiveCube
+              position={[ox + x, oy + BASE_Y + height + CUBE_SIZE / 2, oz + z]}
+              name={gameName}
+              link={url}
+              icon={icon}
+            />
+          </Suspense>
+        );
+      })}
     </>
   );
 }
@@ -102,10 +72,39 @@ export default function Scene({ islands, selectedName, onSelect }: {
   selectedName: string;
   onSelect: (name: string) => void;
 }) {
+  const gl = useThree(state => state.gl);
+  const invalidate = useThree(state => state.invalidate);
+
+  const { heightMap, ground, table } = useMemo(() => {
+    const heightMap = buildHeightMap(islands);
+    return {
+      heightMap,
+      ground: createPaperMaterial({ color: '#f6f0e4', heightMap }),
+      table: createPaperMaterial({ color: '#b9c9d6', heightMap }),
+    };
+  }, [islands]);
+  useEffect(() => () => {
+    heightMap.texture.dispose();
+    ground.dispose();
+    table.dispose();
+  }, [heightMap, ground, table]);
+
+  useLayoutEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [islands, gl, invalidate]);
+
   return (
     <group>
+      <mesh geometry={tableGeometry} material={table} receiveShadow />
       {islands.map((island) => (
-        <Island key={island.name} {...island} selected={island.name === selectedName} onSelect={onSelect} />
+        <Island
+          key={island.name}
+          island={island}
+          material={ground}
+          selected={island.name === selectedName}
+          onSelect={onSelect}
+        />
       ))}
     </group>
   );

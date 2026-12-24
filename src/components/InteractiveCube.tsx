@@ -1,7 +1,39 @@
-import { useRef, useState, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture, Html } from '@react-three/drei';
-import { Mesh, MathUtils, Vector3, Object3D, InstancedMesh, Group } from 'three';
+import { MathUtils, Vector3, Object3D, InstancedMesh, Group, MeshBasicMaterial, PlaneGeometry, CanvasTexture } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createPaperMaterial } from '../utils/paper';
+
+export const CUBE_SIZE = 0.8;
+
+// Shared by all cubes.
+const cubeGeometry = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 3, 0.045);
+const particleGeometry = new RoundedBoxGeometry(0.26, 0.26, 0.26, 2, 0.02);
+const contactGeometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+const CONTACT_OPACITY = 0.5;
+
+/** The dark rim where a cube meets the ground; too fine for the shadow map. */
+function createContactTexture() {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d')!;
+  const image = context.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = Math.abs((x + 0.5) / size - 0.5);
+      const v = Math.abs((y + 0.5) / size - 0.5);
+      // Distance outside the cube, as part of the way to the edge of its cell.
+      const outside = Math.hypot(Math.max(u - 0.36, 0), Math.max(v - 0.36, 0)) / 0.14;
+      image.data[(y * size + x) * 4 + 3] = 255 * Math.max(1 - outside, 0) ** 2;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return new CanvasTexture(canvas);
+}
+const contactTexture = createContactTexture();
 
 interface Props {
   position: [number, number, number];
@@ -31,7 +63,6 @@ const FALLBACK_ICON =
 
 export default function InteractiveCube({ position, name, link, icon }: Props) {
   const groupRef = useRef<Group>(null);
-  const meshRef = useRef<Mesh>(null);
   const instancedMeshRef = useRef<InstancedMesh>(null);
   
   const [hovered, setHovered] = useState(false);
@@ -48,6 +79,22 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
   
   const textureUrl = iconMap[icon ?? hostname] ?? FALLBACK_ICON;
   const texture = useTexture(textureUrl);
+
+  const gl = useThree(state => state.gl);
+  const invalidate = useThree(state => state.invalidate);
+  const material = useMemo(() => createPaperMaterial({ map: texture, roughness: 0.8, relief: 0.35 }), [texture]);
+  const contactMaterial = useMemo(
+    () => new MeshBasicMaterial({ map: contactTexture, color: '#2a211c', transparent: true, depthWrite: false, opacity: CONTACT_OPACITY }),
+    []
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => contactMaterial.dispose(), [contactMaterial]);
+
+  // Frames and shadows are only drawn on request; see World.
+  useLayoutEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [hovered, exploded, visible, gl, invalidate]);
 
   const dummy = useMemo(() => new Object3D(), []);
   const particlesData = useMemo(() => {
@@ -93,6 +140,20 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
         groupRef.current.rotation.x = MathUtils.lerp(groupRef.current.rotation.x, 0, 0.1);
         groupRef.current.rotation.z = MathUtils.lerp(groupRef.current.rotation.z, 0, 0.1);
       }
+
+      const { position: current, rotation } = groupRef.current;
+      const lift = current.y - position[1];
+      const tilt = Math.max(Math.abs(rotation.x), Math.abs(rotation.y), Math.abs(rotation.z));
+      const atRest = !hovered && Math.abs(lift) < 0.001 && tilt < 0.001;
+      if (atRest) {
+        current.y = position[1];
+        rotation.set(0, 0, 0);
+      }
+      contactMaterial.opacity = CONTACT_OPACITY * Math.max(1 - Math.max(lift, 0) / 0.4, 0);
+      if (!atRest) {
+        state.gl.shadowMap.needsUpdate = true;
+        state.invalidate();
+      }
     } else if (instancedMeshRef.current && visible) {
       let allDead = true;
       particlesData.forEach((p, i) => {
@@ -111,6 +172,8 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
         }
       });
       instancedMeshRef.current.instanceMatrix.needsUpdate = true;
+      state.gl.shadowMap.needsUpdate = true;
+      state.invalidate();
       if (allDead) {
         setVisible(false);
       }
@@ -120,10 +183,20 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
   if (!visible) return null;
 
   return (
+    <>
+    {!exploded && (
+      <mesh
+        geometry={contactGeometry}
+        material={contactMaterial}
+        position={[position[0], position[1] - CUBE_SIZE / 2 + 0.003, position[2]]}
+        raycast={() => null}
+      />
+    )}
     <group ref={groupRef} position={position}>
       {!exploded && (
         <mesh
-          ref={meshRef}
+          geometry={cubeGeometry}
+          material={material}
           castShadow
           receiveShadow
           onPointerOver={(e) => {
@@ -144,8 +217,6 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
             window.open(link, '_blank');
           }}
         >
-          <boxGeometry args={[0.8, 0.8, 0.8]} />
-          <meshStandardMaterial map={texture} roughness={0.2} metalness={0.1} />
           {hovered && (
             <Html position={[0, 0.8, 0]} center zIndexRange={[100, 0]}>
               <div className="bg-slate-900/90 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-md shadow-xl whitespace-nowrap pointer-events-none transform -translate-y-2 transition-transform">
@@ -157,11 +228,9 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
       )}
       
       {exploded && (
-        <instancedMesh ref={instancedMeshRef} args={[undefined as any, undefined as any, PARTICLE_COUNT]} castShadow>
-          <boxGeometry args={[0.26, 0.26, 0.26]} />
-          <meshStandardMaterial map={texture} roughness={0.2} metalness={0.1} />
-        </instancedMesh>
+        <instancedMesh ref={instancedMeshRef} args={[particleGeometry, material, PARTICLE_COUNT]} castShadow />
       )}
     </group>
+    </>
   );
 }
