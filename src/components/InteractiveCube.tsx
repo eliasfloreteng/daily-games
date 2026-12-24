@@ -5,7 +5,9 @@ import { Mesh, MathUtils, Vector3, Object3D, InstancedMesh, Group } from 'three'
 
 interface Props {
   position: [number, number, number];
+  name: string;
   link: string;
+  icon?: string;
 }
 
 const PARTICLE_COUNT = 27;
@@ -19,15 +21,15 @@ const iconModules = import.meta.glob('../assets/icons/*', {
 const iconMap: Record<string, string> = Object.fromEntries(
   Object.entries(iconModules).map(([path, url]) => {
     const filename = path.split('/').pop() ?? '';
-    const hostname = filename.replace(/\.[^.]+$/, '');
-    return [hostname, url];
+    const key = filename.replace(/\.[^.]+$/, '');
+    return [key, url];
   })
 );
 
 const FALLBACK_ICON =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
-export default function InteractiveCube({ position, link }: Props) {
+export default function InteractiveCube({ position, name, link, icon }: Props) {
   const groupRef = useRef<Group>(null);
   const meshRef = useRef<Mesh>(null);
   const instancedMeshRef = useRef<InstancedMesh>(null);
@@ -44,7 +46,7 @@ export default function InteractiveCube({ position, link }: Props) {
     }
   }, [link]);
   
-  const textureUrl = iconMap[hostname] ?? FALLBACK_ICON;
+  const textureUrl = iconMap[icon ?? hostname] ?? FALLBACK_ICON;
   const texture = useTexture(textureUrl);
 
   const dummy = useMemo(() => new Object3D(), []);
@@ -147,7 +149,7 @@ export default function InteractiveCube({ position, link }: Props) {
           {hovered && (
             <Html position={[0, 0.8, 0]} center zIndexRange={[100, 0]}>
               <div className="bg-slate-900/90 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-md shadow-xl whitespace-nowrap pointer-events-none transform -translate-y-2 transition-transform">
-                {hostname}
+                {name}
               </div>
             </Html>
           )}
