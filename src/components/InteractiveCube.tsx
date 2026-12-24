@@ -1,7 +1,7 @@
 import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture, Html } from '@react-three/drei';
-import { MathUtils, Vector3, Object3D, InstancedMesh, Group, MeshBasicMaterial, PlaneGeometry, CanvasTexture } from 'three';
+import { BoxGeometry, MathUtils, MeshStandardMaterial, SRGBColorSpace, Vector3, Object3D, InstancedMesh, Group, MeshBasicMaterial, PlaneGeometry, CanvasTexture } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createPaperMaterial } from '../utils/paper';
 
@@ -10,6 +10,8 @@ export const CUBE_SIZE = 0.8;
 // Shared by all cubes.
 const cubeGeometry = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 2, 0.02);
 const particleGeometry = new RoundedBoxGeometry(0.26, 0.26, 0.26, 1, 0.008);
+const plainCubeGeometry = new BoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE);
+const plainParticleGeometry = new BoxGeometry(0.26, 0.26, 0.26);
 const contactGeometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 const CONTACT_OPACITY = 0.5;
@@ -40,6 +42,7 @@ interface Props {
   name: string;
   link: string;
   icon?: string;
+  paper: boolean;
 }
 
 const PARTICLE_COUNT = 27;
@@ -61,7 +64,7 @@ const iconMap: Record<string, string> = Object.fromEntries(
 const FALLBACK_ICON =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
-export default function InteractiveCube({ position, name, link, icon }: Props) {
+export default function InteractiveCube({ position, name, link, icon, paper }: Props) {
   const groupRef = useRef<Group>(null);
   const instancedMeshRef = useRef<InstancedMesh>(null);
   
@@ -78,11 +81,20 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
   }, [link]);
   
   const textureUrl = iconMap[icon ?? hostname] ?? FALLBACK_ICON;
-  const texture = useTexture(textureUrl);
+  const texture = useTexture(textureUrl, (loaded) => {
+    // Only set automatically for materials written as JSX.
+    loaded.colorSpace = SRGBColorSpace;
+    loaded.needsUpdate = true;
+  });
 
   const gl = useThree(state => state.gl);
   const invalidate = useThree(state => state.invalidate);
-  const material = useMemo(() => createPaperMaterial({ map: texture, roughness: 0.8, relief: 0.35 }), [texture]);
+  const material = useMemo(
+    () => paper
+      ? createPaperMaterial({ map: texture, roughness: 0.8, relief: 0.35 })
+      : new MeshStandardMaterial({ map: texture, roughness: 0.2, metalness: 0.1 }),
+    [texture, paper]
+  );
   const contactMaterial = useMemo(
     () => new MeshBasicMaterial({ map: contactTexture, color: '#2a211c', transparent: true, depthWrite: false, opacity: CONTACT_OPACITY }),
     []
@@ -184,7 +196,7 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
 
   return (
     <>
-    {!exploded && (
+    {paper && !exploded && (
       <mesh
         geometry={contactGeometry}
         material={contactMaterial}
@@ -195,7 +207,7 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
     <group ref={groupRef} position={position}>
       {!exploded && (
         <mesh
-          geometry={cubeGeometry}
+          geometry={paper ? cubeGeometry : plainCubeGeometry}
           material={material}
           castShadow
           receiveShadow
@@ -228,7 +240,7 @@ export default function InteractiveCube({ position, name, link, icon }: Props) {
       )}
       
       {exploded && (
-        <instancedMesh ref={instancedMeshRef} args={[particleGeometry, material, PARTICLE_COUNT]} castShadow />
+        <instancedMesh ref={instancedMeshRef} args={[paper ? particleGeometry : plainParticleGeometry, material, PARTICLE_COUNT]} castShadow />
       )}
     </group>
     </>

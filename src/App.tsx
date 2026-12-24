@@ -1,12 +1,38 @@
 import { Suspense, lazy, useState, useRef, useEffect, useMemo } from 'react';
 import { getVisibleIslands, resolveIslandName } from './data/islands';
-import { loadShowExperimental, saveShowExperimental } from './utils/experimentalSetting';
+import { loadPaperMode, loadShowExperimental, savePaperMode, saveShowExperimental } from './utils/settings';
 
 // Requested right away, but without holding up the title and buttons.
 const worldImport = import('./components/World');
 const World = lazy(() => worldImport);
 
+function Switch({ label, checked, onToggle }: { label: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onToggle}
+      className="pointer-events-auto pl-2 pr-4 py-2 rounded-full bg-white/80 backdrop-blur shadow-md text-sm font-semibold text-slate-700 hover:bg-white transition-all cursor-pointer flex items-center gap-2.5"
+    >
+      <span
+        aria-hidden="true"
+        className={`w-9 h-5 p-0.5 rounded-full transition-colors ${checked ? 'bg-slate-800' : 'bg-slate-400'}`}
+      >
+        <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : ''}`} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
 export default function App() {
+  const [paper, setPaper] = useState(loadPaperMode);
+  const togglePaper = () => {
+    setPaper(!paper);
+    savePaperMode(!paper);
+  };
+
   const [showExperimental, setShowExperimental] = useState(loadShowExperimental);
   const islands = useMemo(() => getVisibleIslands(showExperimental), [showExperimental]);
   const [islandName, setIslandName] = useState(islands[0].name);
@@ -43,28 +69,17 @@ export default function App() {
   }, [pickerOpen]);
 
   return (
-    <div className="w-full h-screen bg-[#c3d0de] relative overflow-hidden select-none" onDragStart={e => e.preventDefault()}>
+    <div className={`w-full h-screen ${paper ? 'bg-[#c3d0de]' : 'bg-[#e2e8f0]'} relative overflow-hidden select-none`} onDragStart={e => e.preventDefault()}>
       <Suspense fallback={null}>
-        <World islands={islands} selected={islands[islandIndex]} onSelect={setIslandName} />
+        <World islands={islands} paper={paper} selected={islands[islandIndex]} onSelect={setIslandName} />
       </Suspense>
       <div className="absolute top-8 left-8 pointer-events-none z-10">
         <h1 className="text-4xl font-bold text-slate-800 tracking-tight drop-shadow-sm">Daily Games</h1>
         <p className="text-slate-600 mt-2 font-medium">Hover to interact, click to explore.</p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={showExperimental}
-          onClick={toggleExperimental}
-          className="pointer-events-auto mt-4 pl-2 pr-4 py-2 rounded-full bg-white/80 backdrop-blur shadow-md text-sm font-semibold text-slate-700 hover:bg-white transition-all cursor-pointer flex items-center gap-2.5"
-        >
-          <span
-            aria-hidden="true"
-            className={`w-9 h-5 p-0.5 rounded-full transition-colors ${showExperimental ? 'bg-slate-800' : 'bg-slate-400'}`}
-          >
-            <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${showExperimental ? 'translate-x-4' : ''}`} />
-          </span>
-          Experimental games
-        </button>
+        <div className="mt-4 flex flex-col items-start gap-2">
+          <Switch label="Experimental games" checked={showExperimental} onToggle={toggleExperimental} />
+          <Switch label="Paper mode" checked={paper} onToggle={togglePaper} />
+        </div>
       </div>
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3">
         <button

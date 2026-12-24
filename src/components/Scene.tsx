@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { PlaneGeometry, type Material } from 'three';
+import { MeshStandardMaterial, PlaneGeometry, type Material } from 'three';
 import InteractiveCube, { CUBE_SIZE } from './InteractiveCube';
 import type { Island as IslandData } from '../data/islands';
 import { createPaperMaterial } from '../utils/paper';
@@ -14,15 +14,16 @@ const tableGeometry = new PlaneGeometry(600, 600).rotateX(-Math.PI / 2).translat
 
 interface IslandProps {
   island: IslandData;
+  paper: boolean;
   material: Material;
   selected: boolean;
   onSelect: (name: string) => void;
 }
 
-function Island({ island, material, selected, onSelect }: IslandProps) {
+function Island({ island, paper, material, selected, onSelect }: IslandProps) {
   const { name, games, offset: [ox, oy, oz] } = island;
   // The ground is the same whichever games are shown.
-  const geometry = useMemo(() => buildIslandGeometry(island), [name]);
+  const geometry = useMemo(() => buildIslandGeometry(island, paper), [name, paper]);
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
@@ -59,6 +60,7 @@ function Island({ island, material, selected, onSelect }: IslandProps) {
               name={gameName}
               link={url}
               icon={icon}
+              paper={paper}
             />
           </Suspense>
         );
@@ -67,8 +69,9 @@ function Island({ island, material, selected, onSelect }: IslandProps) {
   );
 }
 
-export default function Scene({ islands, selectedName, onSelect }: {
+export default function Scene({ islands, paper, selectedName, onSelect }: {
   islands: IslandData[];
+  paper: boolean;
   selectedName: string;
   onSelect: (name: string) => void;
 }) {
@@ -76,31 +79,33 @@ export default function Scene({ islands, selectedName, onSelect }: {
   const invalidate = useThree(state => state.invalidate);
 
   const { heightMap, ground, table } = useMemo(() => {
+    if (!paper) return { ground: new MeshStandardMaterial({ color: '#fdfbf7', roughness: 1 }) };
     const heightMap = buildHeightMap(islands);
     return {
       heightMap,
       ground: createPaperMaterial({ color: '#f6f0e4', heightMap }),
       table: createPaperMaterial({ color: '#b9c9d6', heightMap }),
     };
-  }, [islands]);
+  }, [islands, paper]);
   useEffect(() => () => {
-    heightMap.texture.dispose();
+    heightMap?.texture.dispose();
     ground.dispose();
-    table.dispose();
+    table?.dispose();
   }, [heightMap, ground, table]);
 
   useLayoutEffect(() => {
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [islands, gl, invalidate]);
+  }, [islands, paper, gl, invalidate]);
 
   return (
     <group>
-      <mesh geometry={tableGeometry} material={table} receiveShadow />
+      {table && <mesh geometry={tableGeometry} material={table} receiveShadow />}
       {islands.map((island) => (
         <Island
           key={island.name}
           island={island}
+          paper={paper}
           material={ground}
           selected={island.name === selectedName}
           onSelect={onSelect}

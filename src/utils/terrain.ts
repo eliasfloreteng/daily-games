@@ -121,16 +121,16 @@ function traceCorners(cells: Cell[]): Vector2[][] {
   return loops;
 }
 
-function roundCorners(corners: Vector2[]): OutlinePoint[] {
+function roundCorners(corners: Vector2[], radius: number): OutlinePoint[] {
   const points: OutlinePoint[] = [];
   corners.forEach((corner, i) => {
     const before = corners[(i + corners.length - 1) % corners.length];
     const after = corners[(i + 1) % corners.length];
     const d0 = corner.clone().sub(before).normalize();
     const d1 = after.clone().sub(corner).normalize();
-    const cx = corner.x + (d1.x - d0.x) * CORNER_RADIUS;
-    const cz = corner.y + (d1.y - d0.y) * CORNER_RADIUS;
-    const side = d0.cross(d1) > 0 ? CORNER_RADIUS : -CORNER_RADIUS;
+    const cx = corner.x + (d1.x - d0.x) * radius;
+    const cz = corner.y + (d1.y - d0.y) * radius;
+    const side = d0.cross(d1) > 0 ? radius : -radius;
     for (let s = 0; s <= CORNER_SEGMENTS; s++) {
       const a = (s / CORNER_SEGMENTS) * (Math.PI / 2);
       const nx = d0.y * Math.cos(a) + d1.y * Math.sin(a);
@@ -157,8 +157,11 @@ function isInside(point: Vector2, polygon: Vector2[]): boolean {
  * One mesh for a whole island, as if folded from a single sheet. Every height is
  * a block standing on the table rather than on the one below: where their walls
  * line up they coincide, so no seam shows between the heights.
+ * Without `creased`, all edges are perfectly sharp.
  */
-export function buildIslandGeometry(island: Island): BufferGeometry {
+export function buildIslandGeometry(island: Island, creased: boolean): BufferGeometry {
+  const cornerRadius = creased ? CORNER_RADIUS : 0;
+  const edgeRadius = creased ? EDGE_RADIUS : 0;
   const cells = getCells(island);
   const [ox, oy, oz] = island.offset;
   const positions: number[] = [];
@@ -182,13 +185,13 @@ export function buildIslandGeometry(island: Island): BufferGeometry {
     for (let s = 0; s < EDGE_SEGMENTS; s++) {
       const a = (s / EDGE_SEGMENTS) * (Math.PI / 2);
       const [out, up] = [Math.cos(a), Math.sin(a)];
-      profile.push({ inset: (1 - out) * EDGE_RADIUS, y: top - (1 - up) * EDGE_RADIUS, out, up });
+      profile.push({ inset: (1 - out) * edgeRadius, y: top - (1 - up) * edgeRadius, out, up });
     }
     // Exact, as any rounding here leaves cracks around the flat top.
-    profile.push({ inset: EDGE_RADIUS, y: top, out: 0, up: 1 });
+    profile.push({ inset: edgeRadius, y: top, out: 0, up: 1 });
 
     for (const loop of loops) {
-      const outline = roundCorners(loop);
+      const outline = roundCorners(loop, cornerRadius);
       const start = positions.length / 3;
       for (const { inset, y, out, up } of profile) {
         for (const p of outline) {
@@ -203,7 +206,7 @@ export function buildIslandGeometry(island: Island): BufferGeometry {
         }
       }
       caps.push({
-        points: outline.map(p => new Vector2(p.x - p.nx * EDGE_RADIUS, p.z - p.nz * EDGE_RADIUS)),
+        points: outline.map(p => new Vector2(p.x - p.nx * edgeRadius, p.z - p.nz * edgeRadius)),
         isHole: ShapeUtils.area(loop) < 0,
       });
     }
