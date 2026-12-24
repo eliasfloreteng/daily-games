@@ -9,8 +9,9 @@ import type { Island } from '../data/islands';
 function CameraController({ island, initialName, controlsRef }: { island: Island; initialName: string; controlsRef: React.RefObject<any> }) {
   // Tracked by name: indexes shift when experimental islands are toggled.
   const prevName = useRef(initialName);
-  const animating = useRef(false);
-  const offsetSnapshot = useRef(new THREE.Vector3());
+  // Travel left to the selected island.
+  const remaining = useRef(new THREE.Vector3());
+  const step = useRef(new THREE.Vector3());
 
   useFrame(() => {
     const controls = controlsRef.current;
@@ -18,31 +19,20 @@ function CameraController({ island, initialName, controlsRef }: { island: Island
 
     if (prevName.current !== island.name) {
       prevName.current = island.name;
-      animating.current = true;
-      offsetSnapshot.current.copy(controls.object.position).sub(controls.target);
+      remaining.current.set(island.offset[0], -1, island.offset[2]).sub(controls.target);
     }
 
-    if (!animating.current) return;
+    if (remaining.current.lengthSq() === 0) return;
 
-    const tx = island.offset[0], ty = -1, tz = island.offset[2];
+    step.current.copy(remaining.current);
+    if (remaining.current.length() > 0.01) step.current.multiplyScalar(0.08);
+    remaining.current.sub(step.current);
 
-    controls.target.x += (tx - controls.target.x) * 0.08;
-    controls.target.y += (ty - controls.target.y) * 0.08;
-    controls.target.z += (tz - controls.target.z) * 0.08;
-
-    const goalPos = new THREE.Vector3(tx, ty, tz).add(offsetSnapshot.current);
-    controls.object.position.x += (goalPos.x - controls.object.position.x) * 0.08;
-    controls.object.position.y += (goalPos.y - controls.object.position.y) * 0.08;
-    controls.object.position.z += (goalPos.z - controls.object.position.z) * 0.08;
-
+    // Shift camera and target equally, on top of wherever the user has moved
+    // them, so rotating and panning keep working during the animation.
+    controls.target.add(step.current);
+    controls.object.position.add(step.current);
     controls.update();
-
-    const dist = Math.abs(controls.target.x - tx) + Math.abs(controls.target.y - ty) + Math.abs(controls.target.z - tz);
-    if (dist < 0.01) {
-      controls.target.set(tx, ty, tz);
-      controls.update();
-      animating.current = false;
-    }
   });
 
   return null;
