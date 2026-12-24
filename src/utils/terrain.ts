@@ -15,13 +15,11 @@ import { seededRandom } from './random';
 /** Underside of every island, and the table they stand on. */
 export const BASE_Y = -0.5;
 
-// Radius of the corners seen from above, and of the pressed edges.
-const CORNER_RADIUS = 0.1;
-const EDGE_RADIUS = 0.025;
-// Heights are built up from sheets of at most this thickness.
-const SHEET_THICKNESS = 0.25;
-const CORNER_SEGMENTS = 5;
-const EDGE_SEGMENTS = 3;
+// Paper folded over an edge: a tight crease, but never perfectly sharp.
+const CORNER_RADIUS = 0.03;
+const EDGE_RADIUS = 0.014;
+const CORNER_SEGMENTS = 3;
+const EDGE_SEGMENTS = 2;
 
 export interface Cell {
   x: number;
@@ -156,8 +154,9 @@ function isInside(point: Vector2, polygon: Vector2[]): boolean {
 }
 
 /**
- * One mesh for a whole island: a stack of card sheets, each cut along the
- * outline of the cells reaching it, with rounded corners and edges.
+ * One mesh for a whole island, as if folded from a single sheet. Every height is
+ * a block standing on the table rather than on the one below: where their walls
+ * line up they coincide, so no seam shows between the heights.
  */
 export function buildIslandGeometry(island: Island): BufferGeometry {
   const cells = getCells(island);
@@ -173,23 +172,13 @@ export function buildIslandGeometry(island: Island): BufferGeometry {
   };
 
   const levels = [...new Set(cells.map(c => c.height))].sort((a, b) => a - b);
-  const sheets = levels.flatMap((level, i) => {
-    const from = i === 0 ? 0 : levels[i - 1];
-    const count = Math.ceil((level - from) / SHEET_THICKNESS - 1e-6);
-    const thickness = (level - from) / count;
-    return Array.from({ length: count }, (_, s) => ({ bottom: from + s * thickness, top: from + (s + 1) * thickness, level }));
-  });
-  for (const { bottom, top, level } of sheets) {
-    const loops = traceCorners(cells.filter(c => c.height >= level));
+  for (const top of levels) {
+    const loops = traceCorners(cells.filter(c => c.height >= top));
     const caps: { points: Vector2[]; isHole: boolean }[] = [];
 
     // How far in, how high, and which way the surface faces up the side.
     const profile: { inset: number; y: number; out: number; up: number }[] = [];
-    for (let s = 0; s <= EDGE_SEGMENTS; s++) {
-      const a = (1 - s / EDGE_SEGMENTS) * (Math.PI / 2);
-      const [out, up] = [Math.cos(a), Math.sin(a)];
-      profile.push({ inset: (1 - out) * EDGE_RADIUS, y: bottom + (1 - up) * EDGE_RADIUS, out, up: -up });
-    }
+    profile.push({ inset: 0, y: 0, out: 1, up: 0 });
     for (let s = 0; s < EDGE_SEGMENTS; s++) {
       const a = (s / EDGE_SEGMENTS) * (Math.PI / 2);
       const [out, up] = [Math.cos(a), Math.sin(a)];

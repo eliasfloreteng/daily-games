@@ -8,8 +8,8 @@ import { createPaperMaterial } from '../utils/paper';
 export const CUBE_SIZE = 0.8;
 
 // Shared by all cubes.
-const cubeGeometry = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 3, 0.045);
-const particleGeometry = new RoundedBoxGeometry(0.26, 0.26, 0.26, 2, 0.02);
+const cubeGeometry = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 2, 0.02);
+const particleGeometry = new RoundedBoxGeometry(0.26, 0.26, 0.26, 1, 0.008);
 const contactGeometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 const CONTACT_OPACITY = 0.5;

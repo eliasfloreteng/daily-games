@@ -130,6 +130,9 @@ float paperCloud = texture2D(paperMap, vec2(paperUv.y, -paperUv.x) * 0.19).z * 2
   diffuseColor.rgb = diffuseColor.rgb * 0.94 + 0.022;
 #endif
 diffuseColor.rgb *= 1.0 + paper.z * 0.1 + paperCloud * 0.06;
+// Folding breaks the fibres, which leaves the crease a little paler.
+float paperCrease = smoothstep(0.02, 0.2, 1.0 - max(paperAxis.x, max(paperAxis.y, paperAxis.z)));
+diffuseColor.rgb += (1.0 - diffuseColor.rgb) * paperCrease * 0.25;
 #ifdef PAPER_OCCLUSION
   // Look a little outwards, so that walls see what stands in front of them.
   vec2 heightUv = (vPaperPosition.xz + vPaperNormal.xz * 0.35 - heightOrigin) / heightSize;
@@ -140,8 +143,8 @@ diffuseColor.rgb *= 1.0 + paper.z * 0.1 + paperCloud * 0.06;
 
 const FRAGMENT_NORMAL = /* glsl */ `
 #include <normal_fragment_maps>
-// Flat sheets show their grain less than cut sides, which the light rakes across.
-vec2 paperSlope = paper.xy * PAPER_RELIEF * (paperFacesY ? 1.0 : 0.5);
+// The light rakes across the sides, which shows their grain more.
+vec2 paperSlope = paper.xy * PAPER_RELIEF * (paperFacesY ? 1.0 : 0.35);
 vec3 paperBump = paperFacesX ? vec3(0.0, paperSlope.y, paperSlope.x)
   : paperFacesY ? vec3(paperSlope.x, 0.0, paperSlope.y)
   : vec3(paperSlope, 0.0);

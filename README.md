@@ -107,9 +107,9 @@ Set `experimental: true` on a game to try it out without showing it to everyone:
 
 ## Rendering
 
-The world is made to look like stacked paper without costing much:
+The world is made to look like folded paper without costing much:
 
-- Each island is a single mesh of card sheets with rounded corners and edges (`src/utils/terrain.ts`).
+- Each island is a single mesh, shaped as if folded from one sheet, with tight creases for edges (`src/utils/terrain.ts`).
 - Paper grain comes from one small texture generated at startup, and the soft shading in corners from one lookup in a blurred height map (`src/utils/paper.ts`).
 - Frames are drawn on demand. Anything that animates must call `invalidate()` every frame, and set `gl.shadowMap.needsUpdate` if it moves something that casts a shadow.
 
