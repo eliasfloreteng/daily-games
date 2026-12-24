@@ -24,5 +24,5 @@ function save(key: string, value: boolean): void {
 export const loadShowExperimental = () => load(EXPERIMENTAL_KEY, false);
 export const saveShowExperimental = (value: boolean) => save(EXPERIMENTAL_KEY, value);
 
-export const loadPaperMode = () => load(PAPER_KEY, true);
+export const loadPaperMode = () => load(PAPER_KEY, false);
 export const savePaperMode = (value: boolean) => save(PAPER_KEY, value);

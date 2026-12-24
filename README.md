@@ -107,7 +107,7 @@ Set `experimental: true` on a game to try it out without showing it to everyone:
 
 ## Rendering
 
-The world looks like folded paper, without costing much. The **Paper mode** switch turns this off, and the choice is remembered in the browser.
+The **Paper mode** switch makes the world look like folded paper, without costing much. It is off by default, and the choice is remembered in the browser.
 
 - Each island is a single mesh, shaped as if folded from one sheet, with tight creases for edges (`src/utils/terrain.ts`).
 - Paper grain comes from one small texture generated at startup, and the soft shading in corners from one lookup in a blurred height map (`src/utils/paper.ts`).
