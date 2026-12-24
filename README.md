@@ -105,6 +105,14 @@ Set `experimental: true` on a game to try it out without showing it to everyone:
 - To promote a game, delete its `experimental` flag.
 - To remove a game, delete it together with the `cubePositions` entry at the same index, so the other cubes stay where they are.
 
+## Rendering
+
+The **Paper mode** switch makes the world look like folded paper, without costing much. It is off by default, and the choice is remembered in the browser.
+
+- Each island is a single mesh, shaped as if folded from one sheet, with tight creases for edges (`src/utils/terrain.ts`).
+- Paper grain comes from one small texture generated at startup, and the soft shading in corners from one lookup in a blurred height map (`src/utils/paper.ts`).
+- Frames are drawn on demand. Anything that animates must call `invalidate()` every frame, and set `gl.shadowMap.needsUpdate` if it moves something that casts a shadow.
+
 ## Tech Stack
 
 - **React 19** + **TypeScript** — UI
