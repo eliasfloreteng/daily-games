@@ -106,7 +106,7 @@ export default function App() {
           />
           <Environment preset="city" />
           <group position={[0, -1, 0]}>
-            <Scene islands={islands} />
+            <Scene islands={islands} selectedName={islandName} onSelect={setIslandName} />
             <ContactShadows position={[0, -0.49, 0]} opacity={0.4} scale={40} blur={2.5} far={4} color="#000000" />
           </group>
           <OrbitControls

@@ -5,8 +5,15 @@ import type { Island as IslandData } from '../data/islands';
 import { seededRandom } from '../utils/random';
 
 const BLOCK_SIZE = 1;
+// Pixels the pointer may travel before a click counts as dragging the camera.
+const MAX_CLICK_TRAVEL = 5;
 
-function Island({ name, gridSize, cubePositions, games, offset }: IslandData) {
+interface IslandProps extends IslandData {
+  selected: boolean;
+  onSelect: (name: string) => void;
+}
+
+function Island({ name, gridSize, cubePositions, games, offset, selected, onSelect }: IslandProps) {
   const blocks = [];
   const cubes = [];
   const [ox, oy, oz] = offset;
@@ -66,17 +73,39 @@ function Island({ name, gridSize, cubePositions, games, offset }: IslandData) {
 
   return (
     <>
-      {blocks}
+      <group
+        // Stopping propagation makes the ground solid: cubes hidden behind it
+        // react to neither hover nor click.
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (!selected) document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (selected || e.delta > MAX_CLICK_TRAVEL) return;
+          document.body.style.cursor = 'auto';
+          onSelect(name);
+        }}
+      >
+        {blocks}
+      </group>
       {cubes}
     </>
   );
 }
 
-export default function Scene({ islands }: { islands: IslandData[] }) {
+export default function Scene({ islands, selectedName, onSelect }: {
+  islands: IslandData[];
+  selectedName: string;
+  onSelect: (name: string) => void;
+}) {
   return (
     <group>
       {islands.map((island) => (
-        <Island key={island.name} {...island} />
+        <Island key={island.name} {...island} selected={island.name === selectedName} onSelect={onSelect} />
       ))}
     </group>
   );

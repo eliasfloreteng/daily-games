@@ -84,7 +84,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 to view the app. Use the arrow buttons (or click the island name to pick one) to navigate between islands and click any cube to open its game.
+Open http://localhost:3000 to view the app. Use the arrow buttons (or click the island name to pick one, or click the ground of another island) to navigate between islands and click any cube to open its game.
 
 ## Adding Games
 
