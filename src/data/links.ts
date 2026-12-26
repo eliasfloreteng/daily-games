@@ -111,6 +111,9 @@ export const categories: GameCategory[] = [
       [2, 0],
       [0, 2],
       [2, 2],
+      [3, -1],
+      [-1, 3],
+      [3, 1],
     ],
     games: [
       { name: "Wordle", url: "https://www.nytimes.com/games/wordle/index.html", icon: "nyt-wordle" },
@@ -119,6 +122,9 @@ export const categories: GameCategory[] = [
       { name: "Strands", url: "https://www.nytimes.com/games/strands", icon: "nyt-strands", experimental: true },
       { name: "Raddle", url: "https://raddle.quest/", experimental: true },
       { name: "Redactle", url: "https://redactle.net", experimental: true },
+      { name: "Ordjakten", url: "https://synonymer.se/spel/ordjakten", experimental: true },
+      { name: "Bokstavskupan", url: "https://pusselportalen.se/bokstavskupan", experimental: true },
+      { name: "Kopplingen", url: "https://pusselportalen.se/kopplingen", experimental: true },
     ],
   },
   {

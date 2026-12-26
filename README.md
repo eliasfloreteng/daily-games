@@ -62,6 +62,9 @@ Games marked 🧪 are experimental and hidden until you turn on **Experimental g
 | Strands 🧪 | https://www.nytimes.com/games/strands |
 | Raddle 🧪 | https://raddle.quest/ |
 | Redactle 🧪 | https://redactle.net |
+| Ordjakten 🧪 | https://synonymer.se/spel/ordjakten |
+| Bokstavskupan 🧪 | https://pusselportalen.se/bokstavskupan |
+| Kopplingen 🧪 | https://pusselportalen.se/kopplingen |
 
 ### Deduction 🧪
 
