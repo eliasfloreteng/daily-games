@@ -38,7 +38,7 @@ export const categories: GameCategory[] = [
       { name: "Bandle", url: "https://bandle.app/daily" },
       { name: "Relatle", url: "https://relatle.io/" },
       { name: "Popidle", url: "https://popidle.the-sound.co.uk" },
-      { name: "Music Timeliner", url: "https://musictimeliner.com", experimental: true },
+      { name: "Music Timeliner", url: "https://musictimeliner.com" },
     ],
   },
   {
@@ -109,8 +109,6 @@ export const categories: GameCategory[] = [
       [1, -1],
       [-1, 1],
       [2, 0],
-      [0, 2],
-      [2, 2],
       [3, -1],
       [-1, 3],
       [3, 1],
@@ -120,24 +118,9 @@ export const categories: GameCategory[] = [
       { name: "Ordlig", url: "https://ordlig.se/" },
       { name: "Connections", url: "https://www.nytimes.com/games/connections", icon: "nyt-connections" },
       { name: "Strands", url: "https://www.nytimes.com/games/strands", icon: "nyt-strands", experimental: true },
-      { name: "Raddle", url: "https://raddle.quest/", experimental: true },
-      { name: "Redactle", url: "https://redactle.net", experimental: true },
       { name: "Ordjakten", url: "https://synonymer.se/spel/ordjakten", experimental: true },
       { name: "Bokstavskupan", url: "https://pusselportalen.se/bokstavskupan", experimental: true },
       { name: "Kopplingen", url: "https://pusselportalen.se/kopplingen", experimental: true },
-    ],
-  },
-  {
-    name: "Deduction",
-    gridSize: 7,
-    offset: [-10, 0, 5],
-    cubePositions: [
-      [1, -1],
-      [-1, 1],
-    ],
-    games: [
-      { name: "Clues by Sam", url: "https://cluesbysam.com/", experimental: true },
-      { name: "Murdle", url: "https://murdle.com/", experimental: true },
     ],
   },
   {
