@@ -19,7 +19,7 @@ Games marked 🧪 are experimental and hidden until you turn on **Experimental g
 | Bandle | https://bandle.app/daily |
 | Relatle | https://relatle.io/ |
 | Popidle | https://popidle.the-sound.co.uk |
-| Music Timeliner 🧪 | https://musictimeliner.com |
+| Music Timeliner | https://musictimeliner.com |
 
 ### Geography
 
@@ -60,18 +60,9 @@ Games marked 🧪 are experimental and hidden until you turn on **Experimental g
 | Ordlig | https://ordlig.se/ |
 | Connections | https://www.nytimes.com/games/connections |
 | Strands 🧪 | https://www.nytimes.com/games/strands |
-| Raddle 🧪 | https://raddle.quest/ |
-| Redactle 🧪 | https://redactle.net |
 | Ordjakten 🧪 | https://synonymer.se/spel/ordjakten |
 | Bokstavskupan 🧪 | https://pusselportalen.se/bokstavskupan |
 | Kopplingen 🧪 | https://pusselportalen.se/kopplingen |
-
-### Deduction 🧪
-
-| Game | Link |
-|------|------|
-| Clues by Sam 🧪 | https://cluesbysam.com/ |
-| Murdle 🧪 | https://murdle.com/ |
 
 ### History 🧪
 
@@ -100,7 +91,7 @@ Icons live in `src/assets/icons` and are looked up by the URL's hostname. Set `i
 Set `experimental: true` on a game to try it out without showing it to everyone:
 
 ```ts
-{ name: "Raddle", url: "https://raddle.quest/", experimental: true },
+{ name: "travle", url: "https://travle.earth", experimental: true },
 ```
 
 - Experimental games are hidden by default. The **Experimental games** switch in the app shows them, and the choice is remembered in the browser.
