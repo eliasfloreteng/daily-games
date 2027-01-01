@@ -49,6 +49,7 @@ Games marked 🧪 are experimental and hidden until you turn on **Experimental g
 | Krillion | https://krillion.io/ |
 | Noillirk | https://noillirk.com/ |
 | Nubula | https://nubula.se/ |
+| Akinator | https://en.akinator.com/ |
 | Thruline 🧪 | https://cyllibi.com/thruline |
 | Kabloom 🧪 | https://everythingle.com/games/kabloom/#/play |
 
