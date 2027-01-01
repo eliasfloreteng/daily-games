@@ -91,6 +91,7 @@ export const categories: GameCategory[] = [
       [-1, 1],
       [2, 0],
       [0, 2],
+      [2, 2],
     ],
     games: [
       { name: "Krillion", url: "https://krillion.io/" },
@@ -98,6 +99,7 @@ export const categories: GameCategory[] = [
       { name: "Nubula", url: "https://nubula.se/" },
       { name: "Thruline", url: "https://cyllibi.com/thruline", experimental: true },
       { name: "Kabloom", url: "https://everythingle.com/games/kabloom/#/play", experimental: true },
+      { name: "Akinator", url: "https://en.akinator.com/" },
     ],
   },
   {
